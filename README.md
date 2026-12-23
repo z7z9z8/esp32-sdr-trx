@@ -1,6 +1,6 @@
 # esp32-sdr-trx: a software-defined transceiver from one ESP32-S3 board
 
-[简体中文 · Git 安装、RX 接收与 TX 发送 MP3（FM）](README.zh-CN.md)
+[简体中文 · Git 安装、RX 接收与 TX 发送 MP3（FM）](README.zh-CN.md) · [Windows Flash 烧录与恢复](docs/flash.zh-CN.md)
 
 ![SDR++ receiving the ESP32-S3's own single-sideband voice transmission, recorded with a HackRF](docs/images/esp32-SSB-transmit.png)
 
@@ -30,7 +30,7 @@ document. This project uses both, on a plain dev board with a USB cable and no F
 
 You need an ESP32-S3 board **with two USB ports** (the second one is a USB-UART bridge that lets the tools load the firmware without buttons), a USB
 cable for each, Linux, and Python 3.10 or newer. Download the wheel `esp32_sdr_trx-X.Y.Z-py3-none-any.whl` and `install-linux.sh` from the
-[releases page](https://github.com/jochenhammes/esp32-sdr-trx/releases), then:
+[releases page](https://github.com/z7z9z8/esp32-sdr-trx/releases), then:
 
 ```sh
 chmod +x install-linux.sh                      # downloads have no execute right yet
@@ -124,7 +124,7 @@ The [research branch](https://github.com/jochenhammes/esp32-sdr-trx/tree/researc
 ## Honest limits
 
 * Tested on **one** board (a generic ESP32-S3-WROOM-1 dev board with two USB-C ports), one Linux host, a PlutoSDR and a HackRF as test equipment.
-  Windows and macOS are untested. Reports from other boards are welcome (issue template *Board / hardware report*).
+  Windows RAM loading has been tested on one ESP32-S3. macOS is untested. Reports from other boards are welcome (issue template *Board / hardware report*).
 * The transmitter's power is **not calibrated** (an estimate: some microwatts at the antenna of a dev board), its harmonics and spurious
   emissions are **not measured**, and its frequency is only as good as the board's crystal (up to ±24 kHz; correct it with `--ppm`).
 * Receiving: no calibrated levels, a spur at 2400.000 and 2440.000 MHz (the crystal's 60th and 61st harmonic), Wi-Fi-class sensitivity.

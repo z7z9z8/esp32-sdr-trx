@@ -5,6 +5,17 @@ on:
   push:
     tags: ["v*"]
 
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New release tag
+        type: choice
+        required: true
+        options: [v1.0.0-rc5]
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
 permissions:
   contents: write
 
@@ -47,8 +58,8 @@ jobs:
           cp out/esp32-sdr-trx-tx.bin src/espdr/images/tx.bin
           cp out/bootloader.bin out/partition-table.bin src/espdr/images/
           # the version is the tag without the v
-          sed -i "s/^version = .*/version = \"${GITHUB_REF_NAME#v}\"/" pyproject.toml
-          sed -i "s/^__version__ = .*/__version__ = \"${GITHUB_REF_NAME#v}\"/" src/espdr/__init__.py
+          sed -i "s/^version = .*/version = \"${RELEASE_TAG#v}\"/" pyproject.toml
+          sed -i "s/^__version__ = .*/__version__ = \"${RELEASE_TAG#v}\"/" src/espdr/__init__.py
           pip install build
           python -m build
           pip install dist/*.whl
@@ -56,11 +67,13 @@ jobs:
           espdr-tx --selftest
           # everything that goes on the release page, with checksums of exactly those files
           mkdir release
-          cp dist/* out/esp32-sdr-trx-rx.bin out/esp32-sdr-trx-tx.bin scripts/install-linux.sh udev/70-espdr.rules release/
+          cp dist/* out/*.bin install-windows.ps1 scripts/install-linux.sh udev/70-espdr.rules release/
           (cd release && sha256sum * > SHA256SUMS && cat SHA256SUMS && sha256sum -c SHA256SUMS)
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           files: release/*
           body_path: .github/release-notes.md
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}

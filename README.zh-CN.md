@@ -1,6 +1,6 @@
 # ESP32-S3 SDR 收发机 Windows 使用教程
 
-[English](README.md) · [下载安装](#install) · [RX 接收](#rx) · [TX 发送 MP3](#tx) · [故障排查](#faq)
+[English](README.md) · [下载安装](#install) · [RX 接收](#rx) · [TX 发送 MP3](#tx) · [Flash 烧录](docs/flash.zh-CN.md) · [故障排查](#faq)
 
 用一块 ESP32-S3 和一台 Windows 电脑，可以在 SDR++ 上看频谱，也可以把电脑里的 MP3 转成窄带 FM 信号。本文从 `git clone` 开始，使用本仓库修复过串口重开问题的 Python 程序。固件按需加载到 RAM，**不清空 Flash、不用 Arduino IDE 或 ESP-IDF，也不用额外的 `tx_windows.py`**。
 
@@ -27,19 +27,11 @@ py -3.12 -m venv .venv
 
 最后的点代表当前仓库。后面的命令都在这个有 `pyproject.toml` 的目录执行，无需激活虚拟环境。已经克隆过本仓库的用户可在项目目录运行 `git pull --ff-only`，再执行安装命令。
 
-### 下载 RX 和 TX 固件
+### 固件已随仓库提供
 
-Git 默认不包含编译好的镜像。下面从[上游 v1.0.0-rc4 发布页](https://github.com/jochenhammes/esp32-sdr-trx/releases/tag/v1.0.0-rc4)下载两个文件，按程序查找的文件名保存。已有自编译镜像请先备份。
+`src/espdr/images/rx.bin` 和 `tx.bin` 来自[上游 v1.0.0-rc4](https://github.com/jochenhammes/esp32-sdr-trx/releases/tag/v1.0.0-rc4)，克隆后无需另行下载。默认加载到 RAM，断电失效。需要上电自动运行时，按 [Flash 烧录与恢复教程](docs/flash.zh-CN.md)操作。
 
-```powershell
-$base = 'https://github.com/jochenhammes/esp32-sdr-trx/releases/download/v1.0.0-rc4'
-$images = '.\src\espdr\images'
-New-Item -ItemType Directory -Force -Path $images | Out-Null
-Invoke-WebRequest -UseBasicParsing "$base/esp32-sdr-trx-rx.bin" -OutFile "$images\rx.bin"
-Invoke-WebRequest -UseBasicParsing "$base/esp32-sdr-trx-tx.bin" -OutFile "$images\tx.bin"
-```
-
-如果 PowerShell 下载失败，在发布页的 **Assets** 手动下载这两个文件，分别重命名为 `rx.bin` 和 `tx.bin`，放进 `src\espdr\images\`。已有上游 wheel 的用户也可以从其中的 `espdr/images/` 复制这两个文件。请保留本仓库的 Python 程序，安装原版 wheel 会替换串口修复。
+也可在克隆后进入仓库，用 `.\install-windows.ps1` 一次完成虚拟环境创建、安装和自检。使用[本仓库的 Release](https://github.com/z7z9z8/esp32-sdr-trx/releases) 时，把安装脚本和同一版本的一个 wheel 放进空目录，在该目录运行脚本。wheel 内含发布时构建的固件。
 
 ### 检查安装
 
