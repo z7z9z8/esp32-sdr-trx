@@ -1,5 +1,7 @@
 # esp32-sdr-trx: a software-defined transceiver from one ESP32-S3 board
 
+[简体中文 · Windows 快速测试](README.zh-CN.md)
+
 ![SDR++ receiving the ESP32-S3's own single-sideband voice transmission, recorded with a HackRF](docs/images/esp32-SSB-transmit.png)
 
 *SDR++ with a HackRF, USB demodulator, tuned to an ESP32-S3 that transmits single-sideband voice on 13 cm. The ESP32-S3 is the only
