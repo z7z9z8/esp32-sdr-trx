@@ -55,25 +55,43 @@ def run(args):
         raise SystemExit("espdr-rx: --listen needs HOST:PORT, for example 127.0.0.1:1234")
     if args.flash:
         board.flash_receiver(bridge=args.bridge_port, image=args.image, yes=args.yes, log=rtltcp.log)
-    native_port = board.ensure(board.RX, port=args.port, bridge=args.bridge_port,
+    native_port, link = board.ensure(board.RX, keep_link=True, port=args.port, bridge=args.bridge_port,
                                load="never" if args.no_load else ("always" if args.reload and not args.flash else "auto"),
                                native=args.native, image=args.image, log=rtltcp.log)
 
+    first = True
+
     def open_link():
-        link = nb.open_link(board.find_native(args.port) or native_port)     # the port can change if the board resets
-        nb.check_firmware(link)
+        nonlocal link, first
+        # Bridge requests a new link only on first use or after a stream error.
+        if not first and link is not None:
+            link.ser.close()
+            link = None
+        first = False
+        if link is None:
+            link = nb.open_link(board.find_native(args.port) or native_port)
+        try:
+            nb.check_firmware(link)
+        except Exception:
+            link.ser.close()
+            link = None
+            raise
         return link
 
-    bridge = rtltcp.Bridge(open_link, (host, port), ppm=args.ppm, gain=args.gain, gain_range=(args.gain_min, args.gain_max),
-                           dc_block=not args.no_dc_block, decim=args.decim)
-    rate = rtltcp.SRC_RATES[args.decim] / 1e3
-    rtltcp.log(f"espdr-rx {__version__}: receiver on {native_port}; rtl_tcp server on {bridge.address[0]}:{bridge.address[1]}, "
-               f"{rate:.0f} ksps, ppm {args.ppm:g}. In SDR++ choose RTL-TCP and press play. Ctrl-C ends.")
     try:
-        bridge.run()
-    except KeyboardInterrupt:
-        pass
-    bridge.quit = True
+        bridge = rtltcp.Bridge(open_link, (host, port), ppm=args.ppm, gain=args.gain, gain_range=(args.gain_min, args.gain_max),
+                               dc_block=not args.no_dc_block, decim=args.decim)
+        rate = rtltcp.SRC_RATES[args.decim] / 1e3
+        rtltcp.log(f"espdr-rx {__version__}: receiver on {native_port}; rtl_tcp server on {bridge.address[0]}:{bridge.address[1]}, "
+                   f"{rate:.0f} ksps, ppm {args.ppm:g}. In SDR++ choose RTL-TCP and press play. Ctrl-C ends.")
+        try:
+            bridge.run()
+        except KeyboardInterrupt:
+            pass
+        bridge.quit = True
+    finally:
+        if link is not None:
+            link.ser.close()
     return 0
 
 

@@ -407,22 +407,25 @@ def run(args, out=None):
         print(f"dry run: would send {desc}; nothing is sent and the board is not touched", file=out)
         return 0
     print(f"source: {desc}", file=out)
-    port = board.ensure(board.TX, port=args.port, bridge=args.bridge_port, load="never" if args.no_load else ("always" if args.reload else "auto"),
-                        native=args.native, image=args.image, log=lambda m: print(m, file=out))
-    link = nb.open_link(port)
-    session = txlink.Session(link)
-    interrupted = threading.Event()
-    summary, by_user = None, False
-    for n in range(args.repeat_count):
-        if n:
-            print(f"pause of {args.repeat_interval:g} s; the transmitter is off", file=out)
-            if interrupted.wait(args.repeat_interval):
+    _, link = board.ensure(board.TX, keep_link=True, port=args.port, bridge=args.bridge_port,
+                           load="never" if args.no_load else ("always" if args.reload else "auto"),
+                           native=args.native, image=args.image, log=lambda m: print(m, file=out))
+    try:
+        session = txlink.Session(link)
+        interrupted = threading.Event()
+        summary, by_user = None, False
+        for n in range(args.repeat_count):
+            if n:
+                print(f"pause of {args.repeat_interval:g} s; the transmitter is off", file=out)
+                if interrupted.wait(args.repeat_interval):
+                    break
+                stop, blocks, live, desc, stream = sources()
+                print(f"source: {desc} (transmission {n + 1} of {args.repeat_count})", file=out)
+            summary, by_user = _transmit(args, out, mod, session, lo_hz, stop, interrupted, blocks, live, stream)
+            if interrupted.is_set() or summary["reason"] not in (0, 2):
                 break
-            stop, blocks, live, desc, stream = sources()
-            print(f"source: {desc} (transmission {n + 1} of {args.repeat_count})", file=out)
-        summary, by_user = _transmit(args, out, mod, session, lo_hz, stop, interrupted, blocks, live, stream)
-        if interrupted.is_set() or summary["reason"] not in (0, 2):
-            break
+    finally:
+        link.ser.close()
     if args.restore:
         print("resetting the board: it boots what its flash holds", file=out)
         if not board.reset(args.bridge_port):

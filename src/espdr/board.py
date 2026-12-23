@@ -60,24 +60,35 @@ def find_native(hint=None):
 
 def probe(port, timeout=1.5):
     """Asks the firmware on `port` what it is: returns its build flags (CTL_BUILD_*), or None if nothing sensible answers."""
+    flags, _ = _probe_link(port, timeout, keep_kind=None)
+    return flags
+
+
+def _probe_link(port, timeout, keep_kind):
+    """Keep only a matching link. Reopening USB Serial/JTAG on Windows can lose the RAM session."""
     import serial
+    keep = False
     try:
         link = nb.open_link(port)
     except (serial.SerialException, OSError):
-        return None
+        return None, None
     try:
         link.send(nb.CTL_INFO, 0)
         status, fid = link._response(nb.CTL_INFO, timeout=timeout)
         if status != 0 or fid != nb.FIRMWARE_ID:
-            return None
+            return None, None
         link.send(nb.CTL_INFO, 3)
         status, flags = link._response(nb.CTL_INFO, timeout=timeout)
-        return flags if status == 0 else CTL_BUILD_NARROWBAND   # a receiver image from before the flags existed
-    except nb.ProtocolError:
-        return None
+        if status != 0:  # receiver image from before the flags existed
+            flags = CTL_BUILD_NARROWBAND
+        keep = kind_of(flags) == keep_kind
+        return flags, link if keep else None
+    except (nb.ProtocolError, OSError):
+        return None, None
     finally:
         try:
-            link.ser.close()
+            if not keep:
+                link.ser.close()
         except Exception:
             pass
 
@@ -200,16 +211,23 @@ def reset(bridge=None):
     return True
 
 
-def ensure(kind, port=None, bridge=None, load="auto", native=False, image=None, log=print):
+def ensure(kind, port=None, bridge=None, load="auto", native=False, image=None, log=print, *, keep_link=False):
     """Makes sure that the firmware of `kind` (RX or TX) runs on the board and returns the native port's name.
 
+    With keep_link=True return (port, link) and transfer ownership of the open serial port to the caller.
     load: "auto" loads when another firmware (or none) answers, "never" only checks, "always" loads in any case."""
+    def check(device, timeout=1.5):
+        if keep_link:
+            return _probe_link(device, timeout, kind)
+        return probe(device, timeout=timeout), None
+
     found = find_native(port)
     state = None
     if found and load != "always":
-        state = kind_of(probe(found))
+        flags, link = check(found)
+        state = kind_of(flags)
         if state == kind:
-            return found
+            return (found, link) if keep_link else found
     if load == "never":
         what = "no native USB port (303a:1001) found" if not found else (
             f"the {'transmitter' if state == TX else 'receiver'} firmware is running, not the {'transmitter' if kind == TX else 'receiver'}"
@@ -218,7 +236,7 @@ def ensure(kind, port=None, bridge=None, load="auto", native=False, image=None, 
     if state and state != kind:
         log(f"the {'transmitter' if state == TX else 'receiver'} firmware is running; replacing it")
     new = load_ram(kind, bridge=bridge, native=native, image=image, log=log)
-    flags = probe(new, timeout=3.0)
+    flags, link = check(new, timeout=3.0)
     if kind_of(flags) != kind:
         raise BoardError(f"the {kind} firmware was loaded, but {new} does not answer as one. Unplug and replug the board and try again.")
-    return new
+    return (new, link) if keep_link else new
