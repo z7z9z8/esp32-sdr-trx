@@ -1,6 +1,6 @@
 # esp32-sdr-trx: a software-defined transceiver from one ESP32-S3 board
 
-[简体中文 · Windows 快速测试](README.zh-CN.md)
+[简体中文 · Git 安装、RX 接收与 TX 发送 MP3（FM）](README.zh-CN.md)
 
 ![SDR++ receiving the ESP32-S3's own single-sideband voice transmission, recorded with a HackRF](docs/images/esp32-SSB-transmit.png)
 
