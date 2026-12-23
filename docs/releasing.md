@@ -1,11 +1,11 @@
 # Releasing (for maintainers)
 
-A release is a git tag `vX.Y.Z` on `main`. The `Release` workflow (`.github/workflows/release.yml`) then
+To publish from this fork, change `.github/release-tag` on `main` to a new `vX.Y.Z` or `vX.Y.Z-rcN` after CI passes. Pushing that file triggers publication and creates the tag at the pushed commit. Alternatively, push a new version tag directly. Use only one method per version. The `Release` workflow (`.github/workflows/release.yml`) then
 
 1. builds the receiver and the transmitter image in the `espressif/idf:v5.5.5` container (`make -C firmware images`),
 2. builds the wheel with the images inside (`src/espdr/images/`), the version taken from the tag,
 3. installs the wheel into a clean environment and runs both commands' self-tests,
-4. publishes the wheel, the two images, and `SHA256SUMS` on the release page with generated release notes.
+4. publishes the wheel, the application images, bootloader, partition table, Windows and Linux installers, udev rules, and `SHA256SUMS` on the release page with generated release notes.
 
 Before tagging:
 

@@ -5,16 +5,8 @@ on:
   push:
     tags: ["v*"]
 
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: New release tag
-        type: choice
-        required: true
-        options: [v1.0.0-rc5]
-
-env:
-  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    branches: [main]
+    paths: [".github/release-tag"]
 
 permissions:
   contents: write
@@ -51,6 +43,22 @@ jobs:
         with:
           name: images
           path: out
+      - name: Resolve and validate release tag
+        shell: bash
+        run: |
+          set -eu
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag=$(cat .github/release-tag)
+            git fetch --tags
+            if git show-ref --verify --quiet "refs/tags/$tag"; then
+              echo "Tag already exists: $tag"
+              exit 1
+            fi
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Build the wheel with the images inside
         run: |
           mkdir -p src/espdr/images
