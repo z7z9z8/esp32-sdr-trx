@@ -145,8 +145,12 @@ def test_rtty_session_against_the_simulated_chip_and_repeat(tmp_path, monkeypatc
         return orig(self, op, arg, seq)
 
     monkeypatch.setattr(sim.SimTx, "_execute", execute)
-    monkeypatch.setattr("espdr.board.ensure", lambda *a, **k: "sim")
-    monkeypatch.setattr("espdr.nb.open_link", lambda port: nb.Link(esp))
+
+    def ensure(kind, *, keep_link, **kwargs):
+        assert keep_link is True
+        return "sim", nb.Link(esp)
+
+    monkeypatch.setattr("espdr.board.ensure", ensure)
     text = "RY"
     rc = cli_tx.main(RTTY + ["--text", text, "-q", "--repeat-count", "2", "--repeat-interval", "1"])
     assert rc == 0
